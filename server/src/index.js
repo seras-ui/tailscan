@@ -38,7 +38,7 @@ async function cg(pathname, search = '') {
   return res.json()
 }
 
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const num = (v) => { const n = typeof v === 'string' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : null }
 
 function normalizeToken(json) {
   const a = json?.data?.attributes ?? {}
@@ -60,10 +60,10 @@ function normalizeToken(json) {
 }
 
 function normalizeHolders(json, totalSupply) {
-  const items = Array.isArray(json?.data) ? json.data : []
+  const items = Array.isArray(json?.data?.attributes?.holders) ? json.data.attributes.holders : Array.isArray(json?.data) ? json.data : []
   const top = items
     .map((item) => {
-      const a = item?.attributes ?? {}
+      const a = item?.attributes ?? item ?? {}
       const balance = a.balance != null ? Number(a.balance) : null
       let pct = num(a.percentage)
       if (pct == null && balance != null && totalSupply && Number(totalSupply) > 0) {
@@ -136,6 +136,27 @@ async function buildReport(address) {
       token.security = normalizeToken({ data: { attributes: { security_info: sec?.data?.attributes } } }).security
     } catch {
       // security data stays null — the report shows "unknown" for those checks
+    }
+  }
+
+  if (!token.security) {
+    try {
+      const rpc = await fetch('https://api.mainnet-beta.solana.com', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getAccountInfo', params: [address, { encoding: 'jsonParsed' }] }),
+        signal: AbortSignal.timeout(15_000),
+      })
+      const info = (await rpc.json())?.result?.value?.data?.parsed?.info
+      if (info) {
+        token.security = {
+          mintAuthority: info.mintAuthority ?? null,
+          freezeAuthority: info.freezeAuthority ?? null,
+          isMintable: info.mintAuthority != null,
+        }
+      }
+    } catch {
+      // authority data stays null — shown as unknown
     }
   }
 
