@@ -6,7 +6,11 @@ Point your camera at any Solana token address (or paste one), and TailScan reads
 
 Built for the **Long Tail hackathon — Solana Mobile × CoinGecko** track.
 
-<!-- TODO(submission): add 2–4 screenshots or GIFs here -->
+**Demo video:** https://youtu.be/f_BDnkl0iGM
+
+**APK:** https://github.com/seras-ui/tailscan/releases/tag/v1.0.0
+
+**Live proxy:** https://tailscan-proxy.netlify.app
 
 ## Why it only makes sense on a phone
 
